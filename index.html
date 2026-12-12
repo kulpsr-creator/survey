@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Activity Evaluation / แบบประเมินกิจกรรม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f4f7; --card: #fff; --ink: #1c2333; --muted: #5b6477; --line: #dce0e8;
+    --accent: #1f5fbf; --accent-soft: #e9f0fb; --err: #b3261e; --err-soft: #fdecea; --ok: #1e7d46;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 'Sarabun', system-ui, sans-serif; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 12px 56px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .head { border-top: 6px solid var(--accent); }
+  h1 { font-size: 1.35rem; line-height: 1.35; margin: 0 0 6px; }
+  h2 { font-size: 1.08rem; margin: 0 0 12px; color: var(--accent); }
+  p { margin: 0 0 6px; }
+  .muted { color: var(--muted); font-size: .94rem; }
+  /* คำแปลไทย: อยู่บรรทัดใต้ภาษาอังกฤษ ตัวเล็กและจางกว่า */
+  .tsub { display: block; font-size: .82em; font-weight: 400; line-height: 1.45; opacity: .72; margin-top: 1px; }
+  .legend span:last-child { text-align: right; }
+  .actdate { color: var(--muted); margin-top: 2px; }
+  .req { color: var(--err); margin-left: 2px; }
+  .item { padding: 14px 0; border-top: 1px solid var(--line); }
+  .item.first { border-top: 0; padding-top: 0; }
+  .q { font-weight: 600; margin-bottom: 4px; }
+  .no { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .help { color: var(--muted); font-size: .9rem; }
+  .legend { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted);
+            background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; margin-bottom: 4px; }
+  .scale { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+  .scale input { position: absolute; opacity: 0; pointer-events: none; }
+  .scale label { display: flex; align-items: center; justify-content: center; height: 46px; border: 1px solid var(--line);
+                 border-radius: 8px; cursor: pointer; font-weight: 700; background: #fff; user-select: none; }
+  .scale label:hover { border-color: var(--accent); }
+  .scale input:checked + label { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .scale input:focus-visible + label { outline: 3px solid #9bbcf0; outline-offset: 1px; }
+  .opts label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line);
+                border-radius: 8px; margin-top: 8px; cursor: pointer; }
+  .opts label:hover { border-color: var(--accent); }
+  .opts input { margin-top: 5px; accent-color: var(--accent); flex: none; }
+  input[type=text], textarea, select { width: 100%; font: inherit; color: inherit; padding: 10px 12px; margin-top: 8px;
+                border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { resize: vertical; min-height: 96px; }
+  input[type=text]:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+  .errmsg { display: none; color: var(--err); font-size: .9rem; margin-top: 6px; }
+  .bad .errmsg { display: block; }
+  .bad .q { color: var(--err); }
+  .card.bad { border-color: var(--err); }
+  .actname { font-size: 1.15rem; font-weight: 700; margin: 4px 0 0; }
+  .note { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 8px; padding: 10px 12px; font-size: .94rem; margin-top: 10px; }
+  .actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .formerr { color: var(--err); min-height: 1.4em; margin: 0; }
+  .formerr.wait { color: var(--muted); }
+  .btn { font: inherit; font-weight: 700; font-size: 1.05rem; color: #fff; background: var(--accent); border: 0;
+         border-radius: 10px; padding: 13px 20px; cursor: pointer; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn.ghost { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+  .done { text-align: center; padding: 36px 18px; }
+  .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 30px; line-height: 56px; margin: 0 auto 12px; }
+  .loading { text-align: center; color: var(--muted); padding: 60px 10px; }
+  .spin { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+          animation: s .8s linear infinite; margin: 0 auto 12px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (min-width: 560px) { .actions { flex-direction: row; justify-content: flex-end; align-items: center; } .formerr { flex: 1; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading"><div class="spin"></div>Loading... / กำลังโหลดแบบประเมิน</div></div>
+<script>
+/*
+ * หน้าแบบประเมินสำหรับวางบน GitHub Pages
+ * เปิดได้ทุกเครื่อง ไม่ว่าจะล็อกอินบัญชี Google อะไรไว้ เพราะไม่ได้เปิดผ่าน script.google.com
+ * ข้อมูลคำถามและการบันทึกคำตอบยังทำที่ Apps Script เหมือนเดิม
+ *
+ * API_URL = ลิงก์ Web app ของ deployment ที่ตั้ง Who has access เป็น "Anyone" (ลงท้ายด้วย /exec)
+ */
+var API_URL = 'https://script.google.com/macros/s/AKfycbwfoTAUMAE-9cu_EEtgsjZSmaoTJxdrlKqfYI_bwybzIIhIfHUETA583cQSZM7MhEMG/exec';
+
+var BOOT;
+(function () {
+  var app = document.getElementById('app');
+  var state, items, actCard;
+  var MAX_TRY = 4;      // ส่งได้สูงสุด 4 ครั้ง (ครั้งแรก + ลองใหม่อัตโนมัติ 3 ครั้ง)
+  var sending = false;  // กันการส่งซ้อนระหว่างที่กำลังส่งอยู่
+
+  // ข้อความทั้งหมดบนหน้า: อังกฤษนำ / ไทยตามหลัง
+  var T = {
+    // ใช้เมื่อหัวเรื่อง/คำชี้แจงในแท็บตั้งค่ายังเป็นภาษาไทยอย่างเดียว
+    titleEn:     'Activity Evaluation, KKU International College',
+    introEn:     'Please take about 3 minutes to complete this evaluation. Your feedback will help us improve future activities.',
+    cantOpen:    'Unable to open the evaluation form / ยังเปิดแบบประเมินไม่ได้',
+    contactAdmin:'Please contact the administrator. / กรุณาแจ้งผู้ดูแลระบบ',
+    required:    ' Required / จำเป็นต้องตอบ',
+    openFromLink:'Please open this form from the activity link or QR code. / กรุณาเปิดแบบประเมินจากลิงก์หรือ QR code ของกิจกรรม',
+    noCode:      'This link does not specify an activity. / ลิงก์นี้ไม่ได้ระบุกิจกรรม',
+    askOrganizer:'Please ask the activity organizer for the link or QR code. / ขอลิงก์หรือ QR code ของกิจกรรมจากผู้จัดกิจกรรม',
+    activity:    'Activity / กิจกรรม',
+    activityEval:'Activity being evaluated / กิจกรรมที่ประเมิน',
+    code:        'Code / รหัส ',
+    date:        ' · Date / วันที่ ',
+    seenBefore:  'This device has already submitted an evaluation for this activity. If you are the same respondent, there is no need to submit again. / อุปกรณ์นี้เคยส่งแบบประเมินของกิจกรรมนี้แล้ว หากเป็นผู้ตอบคนเดิม ไม่ต้องส่งซ้ำ',
+    noneOpen:    'No activities are currently open for evaluation. / ขณะนี้ไม่มีกิจกรรมที่เปิดรับแบบประเมิน',
+    selectAct:   '— Select an activity / เลือกกิจกรรม —',
+    pickAct:     'Please select an activity. / กรุณาเลือกกิจกรรม',
+    least:       '1 = Least / น้อยที่สุด',
+    most:        '5 = Most / มากที่สุด',
+    answerThis:  'Please answer this question. / กรุณาตอบข้อนี้',
+    incomplete:  'Some required questions are not answered. Please check the items marked in red. / ยังตอบไม่ครบ กรุณาตรวจข้อที่ขึ้นตัวอักษรสีแดง',
+    submit:      'Submit / ส่งแบบประเมิน',
+    sending:     'Submitting... / กำลังส่ง...',
+    retrying:    function (n, max) { return 'Many people are submitting at the same time. Retrying automatically (' + n + '/' + max + ')... / มีผู้ส่งพร้อมกันจำนวนมาก กำลังลองส่งใหม่อัตโนมัติ'; },
+    failed:      function (t) { return 'Submission failed. Please press Submit again. / ส่งไม่สำเร็จ กรุณากดส่งอีกครั้ง (' + t + ')'; },
+    doneTitle:   'Thank you! Your evaluation has been submitted. / ส่งแบบประเมินเรียบร้อย',
+    doneThanks:  function (a) { return 'Thank you for your feedback on / ขอบคุณที่ให้ความเห็นต่อกิจกรรม: ' + a; },
+    again:       'Submit another response (for the next respondent) / ตอบอีกครั้ง (สำหรับผู้ตอบคนถัดไป)',
+    badCode:     function (c) { return 'Activity code ' + c + ' was not found. The link may be incomplete or the activity was cancelled. / ไม่พบกิจกรรมรหัส ' + c + ' ลิงก์อาจไม่ครบหรือกิจกรรมถูกยกเลิก'; },
+    badCodePick: function (c) { return 'Activity code ' + c + ' was not found. Please select an activity from the list. / ไม่พบกิจกรรมรหัส ' + c + ' กรุณาเลือกกิจกรรมจากรายการ'; }
+  };
+
+  // แยกข้อความ "English / ไทย" เป็น [อังกฤษ, ไทย] (ตัดที่ " / " แรกที่ด้านหน้าไม่มีภาษาไทย และด้านหลังมีภาษาไทย)
+  var THAI = /[฀-๿]/;
+  function splitBi(s) {
+    s = String(s == null ? '' : s);
+    var re = /\s+\/\s+/g, m;
+    while ((m = re.exec(s))) {
+      var en = s.slice(0, m.index), th = s.slice(m.index + m[0].length);
+      if (!THAI.test(en) && THAI.test(th)) return [en, th];
+    }
+    return [s, ''];
+  }
+  // ข้อความจากชีตที่ไม่มีภาษาอังกฤษเลย → เติมภาษาอังกฤษนำหน้า ไทยกลายเป็นคำแปลตัวเล็ก
+  function withEn(s, en) {
+    s = String(s || '');
+    return /[A-Za-z]/.test(s) ? s : en + ' / ' + s;
+  }
+  function thSpan(t) { var s = document.createElement('span'); s.className = 'tsub'; s.textContent = t; return s; }
+  // ใส่ข้อความลงใน el: อังกฤษตัวปกติ + (after เช่น เครื่องหมาย *) + ไทยตัวเล็กบรรทัดล่าง
+  function setBi(el, s, after) {
+    var p = splitBi(s);
+    el.textContent = p[0];
+    if (after) el.appendChild(after);
+    if (p[1]) el.appendChild(thSpan(p[1]));
+  }
+
+  function h(tag, props, kids) {
+    var e = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      if (props[k] === null || props[k] === undefined) return;
+      if (k === 'text') { if (tag === 'option') e.textContent = props[k]; else setBi(e, props[k]); }
+      else if (k === 'cls') e.className = props[k];
+      else e.setAttribute(k, props[k]);
+    });
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function star() { return h('span', { cls: 'req', text: '*', 'aria-hidden': 'true' }); }
+  function seen(code) { try { return localStorage.getItem('kkuic-done-' + code); } catch (e) { return null; } }
+  function markSeen(code) { try { localStorage.setItem('kkuic-done-' + code, '1'); } catch (e) {} }
+  // การ์ดกิจกรรม: ชื่อกิจกรรม + วันที่จัด (อังกฤษ / ไทยตัวเล็ก)
+  function actInfo(a) {
+    return [h('p', { cls: 'actname', text: a.name }), a.date ? h('p', { cls: 'actdate', text: a.date }) : null];
+  }
+
+  // รหัสประจำการส่งแต่ละครั้ง: ถ้าต้องลองส่งใหม่ จะใช้รหัสเดิม เซิร์ฟเวอร์จะได้ไม่บันทึกซ้ำ
+  function newSid() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function render() {
+    state = { code: BOOT.activity ? BOOT.activity.code : '' };
+    items = [];
+    sending = false;
+    app.innerHTML = '';
+    window.scrollTo(0, 0);
+
+    if (BOOT.error) {
+      app.appendChild(h('div', { cls: 'card head' }, [
+        h('h1', { text: T.cantOpen }),
+        h('p', { cls: 'muted', text: BOOT.error }),
+        h('p', { cls: 'muted', text: T.contactAdmin })
+      ]));
+      return;
+    }
+
+    app.appendChild(h('div', { cls: 'card head' }, [
+      h('h1', { text: withEn(BOOT.title, T.titleEn) }),
+      BOOT.intro ? h('p', { cls: 'muted', text: withEn(BOOT.intro, T.introEn) }) : null,
+      BOOT.closedMsg || !BOOT.activity ? null : h('p', { cls: 'muted' }, [star(), h('span', { text: T.required })])
+    ]));
+
+    if (!BOOT.activity) {
+      app.appendChild(h('div', { cls: 'card' }, [
+        h('p', { cls: 'q', text: T.openFromLink }),
+        h('p', { cls: 'muted', text: BOOT.badCode ? T.badCode(BOOT.badCode) : T.noCode }),
+        h('div', { cls: 'note', text: T.askOrganizer })
+      ]));
+      return;
+    }
+
+    if (BOOT.closedMsg) {
+      app.appendChild(h('div', { cls: 'card' }, actInfo(BOOT.activity).concat([
+        h('div', { cls: 'note', text: BOOT.closedMsg })
+      ])));
+      return;
+    }
+
+    var form = h('form', { novalidate: '' });
+    form.appendChild(activityCard());
+
+    var card = null, section = null, first = true, hasLegend = false;
+    BOOT.questions.forEach(function (q) {
+      if (!card || q.section !== section) {
+        card = h('div', { cls: 'card' });
+        if (q.section) card.appendChild(h('h2', { text: q.section }));
+        form.appendChild(card);
+        section = q.section; first = true; hasLegend = false;
+      }
+      if (q.type === 'scale' && !hasLegend) {
+        card.appendChild(h('div', { cls: 'legend' }, [h('span', { text: T.least }), h('span', { text: T.most })]));
+        hasLegend = true;
+      }
+      var w = question(q, items.length);
+      if (first) { w.classList.add('first'); first = false; }
+      card.appendChild(w);
+    });
+
+    var msg = h('p', { cls: 'formerr', role: 'alert' });
+    var btn = h('button', { type: 'submit', cls: 'btn', text: T.submit });
+    form.appendChild(h('div', { cls: 'actions' }, [msg, btn]));
+    form.addEventListener('submit', function (ev) { ev.preventDefault(); submit(btn, msg); });
+    app.appendChild(form);
+  }
+
+  function activityCard() {
+    var c = h('div', { cls: 'card' });
+    actCard = c;
+    if (BOOT.activity) {
+      actInfo(BOOT.activity).forEach(function (x) { if (x) c.appendChild(x); });
+      if (seen(BOOT.activity.code)) {
+        c.appendChild(h('div', { cls: 'note', text: T.seenBefore }));
+      }
+      return c;
+    }
+    if (BOOT.badCode) {
+      c.appendChild(h('div', { cls: 'note', text: T.badCodePick(BOOT.badCode) }));
+    }
+    if (!BOOT.activities.length) {
+      c.appendChild(h('div', { cls: 'note', text: T.noneOpen }));
+      return c;
+    }
+    var sel = h('select', { 'aria-label': T.selectAct }, [h('option', { value: '', text: T.selectAct })]);
+    BOOT.activities.forEach(function (a) {
+      sel.appendChild(h('option', { value: a.code, text: a.name + ' (' + a.code + (a.date ? ', ' + a.date : '') + ')' }));
+    });
+    sel.addEventListener('change', function () { state.code = sel.value; c.classList.remove('bad'); });
+    c.appendChild(sel);
+    c.appendChild(h('p', { cls: 'errmsg', text: T.pickAct }));
+    return c;
+  }
+
+  function question(q, idx) {
+    var name = 'q' + idx, lblId = name + '_lbl';
+    var w = h('div', { cls: 'item' });
+    var lp = splitBi(q.label);
+    var title = h('p', { cls: 'q', id: lblId }, [
+      q.no ? h('span', { cls: 'no', text: q.no }) : null,
+      lp[0],
+      q.required ? star() : null,
+      lp[1] ? thSpan(lp[1]) : null
+    ]);
+    w.appendChild(title);
+    if (q.help) w.appendChild(h('p', { cls: 'help', text: q.help }));
+
+    if (q.type === 'scale') {
+      var g = h('div', { cls: 'scale', role: 'radiogroup', 'aria-labelledby': lblId });
+      for (var i = 1; i <= 5; i++) {
+        g.appendChild(h('input', { type: 'radio', name: name, id: name + '_' + i, value: String(i) }));
+        g.appendChild(h('label', { 'for': name + '_' + i, text: String(i) }));
+      }
+      w.appendChild(g);
+    } else if (q.type === 'choice' || q.type === 'multi') {
+      var o = h('div', { cls: 'opts', role: q.type === 'choice' ? 'radiogroup' : 'group', 'aria-labelledby': lblId });
+      q.options.forEach(function (opt, j) {
+        var id = name + '_' + j;
+        o.appendChild(h('label', { 'for': id }, [
+          h('input', { type: q.type === 'choice' ? 'radio' : 'checkbox', name: name, id: id, value: opt }),
+          h('span', { text: (q.optionLabels && q.optionLabels[j]) || opt })
+        ]));
+      });
+      w.appendChild(o);
+    } else if (q.type === 'long') {
+      w.appendChild(h('textarea', { name: name, maxlength: '5000', rows: '4', 'aria-labelledby': lblId }));
+    } else {
+      w.appendChild(h('input', { type: 'text', name: name, maxlength: '500', 'aria-labelledby': lblId }));
+    }
+    w.appendChild(h('p', { cls: 'errmsg', text: T.answerThis }));
+    var clear = function () { w.classList.remove('bad'); };
+    w.addEventListener('change', clear);
+    w.addEventListener('input', clear);
+    items.push({ q: q, el: w });
+    return w;
+  }
+
+  function valueOf(it) {
+    var w = it.el, t = it.q.type;
+    if (t === 'multi') {
+      return Array.prototype.map.call(w.querySelectorAll('input:checked'), function (x) { return x.value; });
+    }
+    if (t === 'scale' || t === 'choice') {
+      var c = w.querySelector('input:checked');
+      return c ? c.value : '';
+    }
+    return w.querySelector('input, textarea').value.trim();
+  }
+
+  function submit(btn, msg) {
+    if (sending) return;
+    var answers = {}, firstBad = null;
+    if (!state.code) { actCard.classList.add('bad'); firstBad = actCard; }
+    items.forEach(function (it) {
+      var v = valueOf(it);
+      answers[it.q.key] = v;
+      var empty = Array.isArray(v) ? !v.length : v === '';
+      var bad = it.q.required && empty;
+      it.el.classList.toggle('bad', bad);
+      if (bad && !firstBad) firstBad = it.el;
+    });
+    if (firstBad) {
+      msg.className = 'formerr';
+      setBi(msg, T.incomplete);
+      firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    sending = true;
+    msg.className = 'formerr';
+    setBi(msg, '');
+    btn.disabled = true;
+    setBi(btn, T.sending);
+    send({ code: state.code, answers: answers, sid: newSid() }, btn, msg, 1);
+  }
+
+  // เรียก Apps Script โดยไม่แนบคุกกี้/บัญชี Google (credentials: 'omit')
+  // ส่งเป็น text/plain เพื่อไม่ให้เบราว์เซอร์ต้องขออนุญาตข้ามโดเมนก่อน
+  function api(method, query, body) {
+    return fetch(API_URL + (query || ''), {
+      method: method,
+      credentials: 'omit',
+      redirect: 'follow',
+      headers: body ? { 'Content-Type': 'text/plain;charset=utf-8' } : undefined,
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (res) {
+      if (res && res.error) throw new Error(res.error);
+      return res;
+    });
+  }
+
+  function send(payload, btn, msg, attempt) {
+    api('POST', '', payload)
+      .then(function (res) {
+        sending = false;
+        markSeen(payload.code);
+        done(res || {});
+      })
+      .catch(function (err) {
+        var text = (err && err.message) || String(err);
+        // ข้อผิดพลาดที่ลองใหม่ก็ไม่หาย (เช่น กิจกรรมปิดรับแล้ว) ไม่ต้องลองซ้ำ
+        var permanent = /not found|closed|opens on|Please answer|ไม่พบกิจกรรม|ปิดรับ|ยังไม่ได้ตอบ|เปิดให้ตอบ/i.test(text);
+        if (!permanent && attempt < MAX_TRY) {
+          // รอนานขึ้นทีละรอบ + สุ่มเล็กน้อย เพื่อไม่ให้ทุกคนส่งซ้ำพร้อมกัน
+          var wait = 1500 * attempt + Math.floor(Math.random() * 1500);
+          msg.className = 'formerr wait';
+          setBi(msg, T.retrying(attempt + 1, MAX_TRY));
+          setTimeout(function () { send(payload, btn, msg, attempt + 1); }, wait);
+          return;
+        }
+        sending = false;
+        btn.disabled = false;
+        setBi(btn, T.submit);
+        msg.className = 'formerr';
+        setBi(msg, T.failed(text));
+      });
+  }
+
+  function done(res) {
+    app.innerHTML = '';
+    window.scrollTo(0, 0);
+    var again = h('button', { type: 'button', cls: 'btn ghost', text: T.again });
+    again.addEventListener('click', render);
+    app.appendChild(h('div', { cls: 'card head done' }, [
+      h('div', { cls: 'tick', text: '✓', 'aria-hidden': 'true' }),
+      h('h1', { text: T.doneTitle }),
+      h('p', { cls: 'muted', text: T.doneThanks(res.activity || '') }),
+      h('p', { style: 'margin-top:16px' }, [again])
+    ]));
+  }
+
+  // โหลดคำถามและข้อมูลกิจกรรมตามรหัสในลิงก์ (?code=...) ลองใหม่ได้ 3 ครั้งถ้าเน็ตสะดุด
+  function load(attempt) {
+    var code = new URLSearchParams(location.search).get('code') || '';
+    api('GET', '?api=boot&code=' + encodeURIComponent(code))
+      .then(function (boot) {
+        BOOT = boot;
+        if (BOOT.title) document.title = splitBi(withEn(BOOT.title, T.titleEn))[0];
+        render();
+      })
+      .catch(function (err) {
+        if (attempt < 3) { setTimeout(function () { load(attempt + 1); }, 1500 * attempt); return; }
+        BOOT = { error: ((err && err.message) || String(err)) + ' — Please check your internet connection and reload. / กรุณาตรวจอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่' };
+        render();
+      });
+  }
+  load(1);
+})();
+</script>
+</body>
+</html>
