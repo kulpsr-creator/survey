@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -405,7 +406,10 @@ var BOOT;
 
   // โหลดคำถามและข้อมูลกิจกรรมตามรหัสในลิงก์ (?code=...) ลองใหม่ได้ 3 ครั้งถ้าเน็ตสะดุด
   function load(attempt) {
-    var code = new URLSearchParams(location.search).get('code') || '';
+    // รองรับทั้งลิงก์เดิม ?code=... และลิงก์สั้น ?CA-CMT-2570-001
+    var qs = new URLSearchParams(location.search);
+    var code = qs.get('code') || '';
+    if (!code) { var raw = location.search.replace(/^\?/, '').split('&')[0]; if (raw && raw.indexOf('=') < 0) code = decodeURIComponent(raw); }
     api('GET', '?api=boot&code=' + encodeURIComponent(code))
       .then(function (boot) {
         BOOT = boot;
